@@ -1,0 +1,279 @@
+import java.util.Iterator;
+import java.util.ListIterator;
+import java.util.NoSuchElementException;
+
+public class TwoWayLinkedList<E> implements MyList<E> {
+
+    private Node<E> head, tail;
+    private int size = 0;
+
+    private static class Node<E> {
+        E element;
+        Node<E> next;
+        Node<E> previous;
+
+        Node(E e) {
+            element = e;
+        }
+    }
+
+    public TwoWayLinkedList() {}
+
+    @Override
+    public void add(E e) {
+        add(size, e);
+    }
+
+    @Override
+    public void add(int index, E e) {
+        if (index < 0 || index > size)
+            throw new IndexOutOfBoundsException();
+
+        Node<E> newNode = new Node<>(e);
+
+        if (size == 0) { 
+            head = tail = newNode;
+        } else if (index == 0) { 
+            newNode.next = head;
+            head.previous = newNode;
+            head = newNode;
+        } else if (index == size) { 
+            tail.next = newNode;
+            newNode.previous = tail;
+            tail = newNode;
+        } else { 
+            Node<E> current = getNode(index);
+            Node<E> prev = current.previous;
+
+            newNode.next = current;
+            newNode.previous = prev;
+            prev.next = newNode;
+            current.previous = newNode;
+        }
+
+        size++;
+    }
+
+    @Override
+    public void clear() {
+        head = tail = null;
+        size = 0;
+    }
+
+    @Override
+    public boolean contains(E e) {
+        return indexOf(e) != -1;
+    }
+
+    @Override
+    public E get(int index) {
+        return getNode(index).element;
+    }
+
+    private Node<E> getNode(int index) {
+        if (index < 0 || index >= size)
+            throw new IndexOutOfBoundsException();
+
+        Node<E> current;
+        if (index < size / 2) {
+            current = head;
+            for (int i = 0; i < index; i++)
+                current = current.next;
+        } else {
+            current = tail;
+            for (int i = size - 1; i > index; i--)
+                current = current.previous;
+        }
+        return current;
+    }
+
+    @Override
+    public int indexOf(E e) {
+        Node<E> current = head;
+        int index = 0;
+
+        while (current != null) {
+            if ((e == null && current.element == null)
+                    || (e != null && e.equals(current.element)))
+                return index;
+
+            index++;
+            current = current.next;
+        }
+
+        return -1;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return size == 0;
+    }
+
+    @Override
+    public int lastIndexOf(E e) {
+        Node<E> current = tail;
+        int index = size - 1;
+
+        while (current != null) {
+            if ((e == null && current.element == null)
+                    || (e != null && e.equals(current.element)))
+                return index;
+
+            index--;
+            current = current.previous;
+        }
+
+        return -1;
+    }
+
+    @Override
+    public boolean remove(E e) {
+        int index = indexOf(e);
+        if (index >= 0) {
+            remove(index);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public E remove(int index) {
+        Node<E> current = getNode(index);
+        E element = current.element;
+
+        if (current == head && current == tail) {
+            head = tail = null;
+        } else if (current == head) {
+            head = head.next;
+            head.previous = null;
+        } else if (current == tail) {
+            tail = tail.previous;
+            tail.next = null;
+        } else {
+            current.previous.next = current.next;
+            current.next.previous = current.previous;
+        }
+
+        size--;
+        return element;
+    }
+
+    @Override
+    public Object set(int index, E e) {
+        Node<E> node = getNode(index);
+        E old = node.element;
+        node.element = e;
+        return old;
+    }
+
+    @Override
+    public int size() {
+        return size;
+    }
+
+    @Override
+    public Iterator<E> iterator() {
+        return new ListItr(0);
+    }
+
+    @Override
+    public ListIterator<E> listIterator() {
+        return new ListItr(0);
+    }
+
+    @Override
+    public ListIterator<E> listIterator(int index) {
+        return new ListItr(index);
+    }
+
+    private class ListItr implements ListIterator<E> {
+        private Node<E> nextNode;
+        private Node<E> lastReturned = null;
+        private int nextIndex;
+
+        ListItr(int index) {
+            if (index < 0 || index > size)
+                throw new IndexOutOfBoundsException();
+
+            nextIndex = index;
+            nextNode = (index == size) ? null : getNode(index);
+        }
+
+        @Override
+        public boolean hasNext() {
+            return nextIndex < size;
+        }
+
+        @Override
+        public E next() {
+            if (!hasNext())
+                throw new NoSuchElementException();
+
+            lastReturned = nextNode;
+            nextNode = nextNode.next;
+            nextIndex++;
+            return lastReturned.element;
+        }
+
+        @Override
+        public boolean hasPrevious() {
+            return nextIndex > 0;
+        }
+
+        @Override
+        public E previous() {
+            if (!hasPrevious())
+                throw new NoSuchElementException();
+
+            if (nextNode == null) {
+                nextNode = tail;
+            } else {
+                nextNode = nextNode.previous;
+            }
+
+            lastReturned = nextNode;
+            nextIndex--;
+            return lastReturned.element;
+        }
+
+        @Override
+        public int nextIndex() {
+            return nextIndex;
+        }
+
+        @Override
+        public int previousIndex() {
+            return nextIndex - 1;
+        }
+
+        @Override
+        public void remove() {
+            if (lastReturned == null)
+                throw new IllegalStateException();
+
+            Node<E> lastNext = lastReturned.next;
+
+            TwoWayLinkedList.this.remove(lastReturned.element);
+
+            if (nextNode == lastReturned)
+                nextNode = lastNext;
+
+            lastReturned = null;
+            nextIndex--;
+        }
+
+        @Override
+        public void set(E e) {
+            if (lastReturned == null)
+                throw new IllegalStateException();
+            lastReturned.element = e;
+        }
+
+        @Override
+        public void add(E e) {
+            TwoWayLinkedList.this.add(nextIndex, e);
+            nextIndex++;
+            lastReturned = null;
+        }
+    }
+}
